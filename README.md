@@ -11,6 +11,7 @@ A modern, extensible framework for building AI coding agents with support for mu
 - **Agent Architecture**: Modular agent design with planners and executors
 - **Plan-Execute Agent**: Simple planner that generates a plan then executes each step
 - **A2A Protocol**: Compatible with Agent-to-Agent communication standards
+- **Prompt System**: Flexible template management with clear separation from LLM execution
 
 ## Quick Start
 
@@ -129,6 +130,35 @@ codin debug-sandbox -s disk-write-cwd -s network-full-access -- python script.py
 ```
 
 Use `-s/--sandbox-permission` multiple times to customize the policy or `--full-auto` for a permissive default.
+
+### Prompt System
+
+The prompt system provides flexible template management with clear separation from LLM execution:
+
+```python
+from codin.prompt import format_prompt
+
+# Format a prompt template
+prompt_text = await format_prompt(
+    "code_review",
+    code=code_snippet,
+    language="python",
+    style_guide="PEP8"
+)
+
+# Use with any LLM
+from codin.model import ModelRegistry
+llm = ModelRegistry.create_llm("gpt-4")
+response = await llm.generate(prompt_text)
+```
+
+Key features:
+- Template storage in local files or remote servers
+- Variant selection based on model capabilities
+- Jinja2 template syntax with variable substitution
+- Complete separation from LLM execution
+
+See `docs/prompt_system.md` for detailed documentation.
 
 ## Architecture
 

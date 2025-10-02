@@ -4,18 +4,29 @@ This module provides a comprehensive prompt management system including
 template storage, rendering, and execution with LLM integration.
 
 This module provides a simple API for prompt templates with:
-- Local/remote storage (fs:// or http:// endpoints)
+- Local/remote storage (fs:// or http:// endpoints)  
 - Template versions and dict-based conditions
 - A2A protocol compliance
-- Simple API: prompt_run(name, [version], [variables], [tools], stream=True/False)
+- Clear separation between prompt formatting and LLM execution
 
-Quick Start:
+Quick Start - New Recommended Approach:
     # Set template storage
     set_endpoint("fs://./prompt_templates")
+    
+    # Option 1: Using the Prompt class directly
+    prompt = Prompt()
+    text = await prompt.format("summarize", text="Long text...", max_length=100)
+    # Now use with any LLM
+    response = await llm.generate(text)
+    
+    # Option 2: Using the convenience function  
+    text = await format_prompt("summarize", text="Long text...", max_length=100)
+    response = await llm.generate(text)
 
-    # Simple usage
+Legacy API (still supported):
+    # All-in-one execution with built-in LLM
     response = await prompt_run("summarize", text="Long text...")
-
+    
     # With tools and conditions
     response = await prompt_run(
         "code_assistant",
@@ -36,6 +47,7 @@ from .base import (
     A2ARole,
     A2ATextPart,
     ModelOptions,
+    Prompt,
     PromptResponse,
     # Templates
     PromptTemplate,
@@ -50,10 +62,12 @@ from .engine import PromptEngine
 from .registry import PromptRegistry, get_registry
 
 # Core API - Simple and elegant
-from .run import prompt_run, render_only, set_endpoint
+from .run import format_prompt, prompt_run, render_only, set_endpoint
 
 __all__ = [
     # Primary API - Use these for most cases
+    'Prompt',
+    'format_prompt',
     'prompt_run',
     'render_only',
     'set_endpoint',
