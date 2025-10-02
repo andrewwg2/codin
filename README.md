@@ -11,6 +11,7 @@ A modern, extensible framework for building AI coding agents with support for mu
 - **Agent Architecture**: Modular agent design with planners and executors
 - **Plan-Execute Agent**: Simple planner that generates a plan then executes each step
 - **A2A Protocol**: Compatible with Agent-to-Agent communication standards
+- **Prompt System**: Clean separation between prompt templates and LLM execution
 
 ## Quick Start
 
@@ -97,6 +98,29 @@ agent = BaseAgent(
     planner=planner,
     tools=tool_registry.get_tools()
 )
+```
+
+### Prompt System Usage
+
+The prompt system provides clean separation between template formatting and LLM execution:
+
+```python
+from codin.prompt import Prompt
+from codin.model import ModelRegistry
+
+# Initialize prompt system
+prompt = Prompt(endpoint="fs://./prompt_templates")
+
+# Format a template independently
+formatted = await prompt.format(
+    "code_review",
+    code="def hello(): print('world')",
+    language="python"
+)
+
+# Use with any LLM
+llm = ModelRegistry.create_llm("gpt-3.5-turbo")
+result = await llm.generate(formatted)
 
 # Execute task
 from codin.agent.types import AgentRunInput, Message
@@ -140,6 +164,7 @@ The framework follows a modular architecture:
 - **Sandbox**: Execution environments (Local, Docker)
 - **Memory**: Conversation and context management
 - **Models**: LLM abstraction layer
+- **Prompts**: Template management with clean separation from LLM execution
 
 ## Contributing
 

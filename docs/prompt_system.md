@@ -2,6 +2,8 @@
 
 This document describes how Codin manages prompts and how to run them using `prompt_run`.
 
+> **Note**: The prompt system has been refactored for better separation of concerns. See [Prompt System Architecture](prompt_system_architecture.md) for details on the new clean interface that separates prompt formatting from LLM execution.
+
 ## Features
 
 - Template variables and model configuration
@@ -48,3 +50,36 @@ sub_templates:
 ```
 
 See `tests/prompt/test_enhanced_prompt_system.py` for comprehensive examples.
+
+## New Clean Interface
+
+The prompt system now provides a clean separation between template formatting and LLM execution:
+
+```python
+from codin.prompt import Prompt
+
+# Initialize prompt system
+prompt = Prompt(endpoint="fs://./prompt_templates")
+
+# Format a template (no LLM dependency)
+formatted = await prompt.format(
+    "summarize",
+    text="Long document...",
+    max_length=100
+)
+
+# Use with any LLM
+from codin.model import ModelRegistry
+llm = ModelRegistry.create_llm("gpt-3.5-turbo")
+result = await llm.generate(formatted)
+```
+
+This approach provides:
+- Better modularity and testability
+- Flexibility to switch between LLM providers
+- Clean separation of concerns
+- Easier debugging and development
+
+For more details, see:
+- [Prompt System Architecture](prompt_system_architecture.md)
+- [Example Usage](../examples/prompt_separation_example.py)
