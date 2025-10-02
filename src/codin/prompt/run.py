@@ -4,6 +4,10 @@ This module provides high-level utilities for executing prompts
 with automatic template discovery and LLM integration.
 
 Elegant prompt execution API - simple and concise.
+
+The module provides two main approaches:
+1. prompt_run() - All-in-one execution with LLM (backward compatible)
+2. format_prompt() - Template rendering only (new, recommended approach)
 """
 
 from __future__ import annotations
@@ -14,14 +18,71 @@ import uuid
 # Use agent protocol types directly
 from codin.agent.types import Message, Role, TextPart
 
-from .base import PromptResponse, ToolDefinition
+from .base import Prompt, PromptResponse, ToolDefinition
 from .engine import PromptEngine
 from .registry import set_endpoint
 
-__all__ = ["prompt_run", "render_only", "set_endpoint"]
+__all__ = ["format_prompt", "prompt_run", "render_only", "set_endpoint"]
 
 # Global engine instance for convenience
 _engine: PromptEngine | None = None
+# Global prompt instance for the new API
+_prompt: Prompt | None = None
+
+
+def _get_prompt() -> Prompt:
+    """Get or create the global prompt instance."""
+    global _prompt
+    if _prompt is None:
+        _prompt = Prompt()
+    return _prompt
+
+
+async def format_prompt(
+    template_name: str,
+    /,
+    *,
+    version: str | None = None,
+    variables: dict[str, _t.Any] | None = None,
+    conditions: dict[str, _t.Any] | None = None,
+    **kwargs: _t.Any,
+) -> str:
+    """Format a prompt template without LLM execution.
+    
+    This is the recommended approach for new code, providing clear separation
+    between template formatting and LLM execution.
+    
+    Args:
+        template_name: Name of the template to format
+        version: Optional template version (defaults to 'latest')
+        variables: Dictionary of template variables
+        conditions: Conditions for variant selection (e.g., model_family)
+        **kwargs: Additional variables passed to template
+        
+    Returns:
+        Formatted prompt string ready for LLM generation
+        
+    Example:
+        # Format a template
+        prompt_text = await format_prompt(
+            "summarize",
+            text="Long article text here...",
+            max_length=100
+        )
+        
+        # Use with any LLM
+        from codin.model import ModelRegistry
+        llm = ModelRegistry.create_llm("gpt-4")
+        response = await llm.generate(prompt_text)
+    """
+    prompt = _get_prompt()
+    return await prompt.format(
+        template_name,
+        version=version,
+        variables=variables,
+        conditions=conditions,
+        **kwargs
+    )
 
 
 def _get_engine() -> PromptEngine:

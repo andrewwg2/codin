@@ -52,6 +52,7 @@ __all__ = [
     "A2ARole",
     "A2ATextPart",
     "ModelOptions",
+    "Prompt",
     "PromptResponse",
     "PromptTemplate",
     "PromptVariant",
@@ -118,7 +119,7 @@ class ModelOptions(BaseModel):
 
     def to_dict(self) -> dict[str, _t.Any]:
         """Convert to dictionary, excluding None values."""
-        return {k: v for k, v in self.dict().items() if v is not None}
+        return {k: v for k, v in self.model_dump().items() if v is not None}
 
 
 class PromptVariant(BaseModel):
@@ -342,3 +343,140 @@ class RenderedPrompt(BaseModel):
             messages.append({"role": "system", "content": self.system_prompt})
         messages.append({"role": "user", "content": self.text})
         return messages
+
+
+class Prompt:
+    """A simple, clean prompt system that separates template management from LLM execution.
+    
+    This class provides a format method that takes a template name and variables,
+    returning a formatted string that can be used with any LLM's generate method.
+    """
+    
+    def __init__(self, registry: "PromptRegistry | None" = None, endpoint: str | None = None):
+        """Initialize prompt system.
+        
+        Args:
+            registry: Optional PromptRegistry instance to use
+            endpoint: Optional storage endpoint (used if registry not provided)
+        """
+        self._registry = registry
+        self._endpoint = endpoint
+        
+    def _get_registry(self) -> "PromptRegistry":
+        """Get or create registry instance."""
+        if self._registry is None:
+            from .registry import get_registry
+            self._registry = get_registry(self._endpoint)
+        return self._registry
+    
+    async def format(
+        self,
+        template_name: str,
+        /,
+        *,
+        version: str | None = None,
+        variables: dict[str, _t.Any] | None = None,
+        conditions: dict[str, _t.Any] | None = None,
+        **kwargs: _t.Any,
+    ) -> str:
+        """Format a prompt template with variables.
+        
+        Args:
+            template_name: Name of the template to format
+            version: Optional template version (defaults to 'latest')
+            variables: Dictionary of template variables
+            conditions: Conditions for variant selection (e.g., model_family)
+            **kwargs: Additional variables passed to template
+            
+        Returns:
+            Formatted prompt string ready for LLM generation
+            
+        Example:
+            prompt = Prompt()
+            text = await prompt.format(
+                "summarize",
+                text="Long article text here...",
+                max_length=100
+            )
+            # Use with any LLM:
+            response = await llm.generate(text)
+        """
+        registry = self._get_registry()
+        template = await registry.get_async(template_name, version)
+        
+        # Merge all variables
+        all_vars = (variables or {}) | kwargs
+        
+        # Render template with conditions
+        rendered = template.render(conditions=conditions, **all_vars)
+        
+        return rendered.text
+    
+    async def format_with_metadata(
+        self,
+        template_name: str,
+        /,
+        *,
+        version: str | None = None,
+        variables: dict[str, _t.Any] | None = None,
+        conditions: dict[str, _t.Any] | None = None,
+        **kwargs: _t.Any,
+    ) -> RenderedPrompt:
+        """Format a prompt template and return full metadata.
+        
+        This is similar to format() but returns a RenderedPrompt object
+        that includes system prompt, messages structure, and model options.
+        
+        Args:
+            template_name: Name of the template to format
+            version: Optional template version (defaults to 'latest')
+            variables: Dictionary of template variables
+            conditions: Conditions for variant selection
+            **kwargs: Additional variables passed to template
+            
+        Returns:
+            RenderedPrompt object with formatted text and metadata
+        """
+        registry = self._get_registry()
+        template = await registry.get_async(template_name, version)
+        
+        # Merge all variables
+        all_vars = (variables or {}) | kwargs
+        
+        # Render template with conditions
+        rendered = template.render(conditions=conditions, **all_vars)
+        
+        return rendered
+    
+    def format_sync(
+        self,
+        template_name: str,
+        /,
+        *,
+        version: str | None = None,
+        variables: dict[str, _t.Any] | None = None,
+        conditions: dict[str, _t.Any] | None = None,
+        **kwargs: _t.Any,
+    ) -> str:
+        """Synchronous version of format() for backward compatibility.
+        
+        Args:
+            template_name: Name of the template to format
+            version: Optional template version (defaults to 'latest')
+            variables: Dictionary of template variables
+            conditions: Conditions for variant selection
+            **kwargs: Additional variables passed to template
+            
+        Returns:
+            Formatted prompt string
+        """
+        registry = self._get_registry()
+        template = registry.get(template_name, version)
+        
+        # Merge all variables
+        all_vars = (variables or {}) | kwargs
+        
+        # Render template with conditions
+        rendered = template.render(conditions=conditions, **all_vars)
+        
+        return rendered.text

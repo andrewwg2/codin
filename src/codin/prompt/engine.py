@@ -4,6 +4,10 @@ This module provides the core prompt execution engine that handles
 template rendering, LLM interaction, and response processing.
 
 Elegant and concise prompt engine with automatic LLM capability detection.
+
+NOTE: This module is kept for backward compatibility. For new code,
+use the Prompt class directly for template rendering, which provides
+better separation between prompt formatting and LLM execution.
 """
 
 from __future__ import annotations
@@ -16,7 +20,6 @@ from datetime import datetime
 # Use agent protocol types directly
 from codin.agent.types import Message, Role, TextPart
 
-from ..model import BaseLLM, ModelRegistry
 from .base import PromptResponse, RenderedPrompt, ToolDefinition
 from .registry import get_registry
 
@@ -28,7 +31,7 @@ logger = logging.getLogger("codin.prompt.engine")
 class PromptEngine:
     """Elegant prompt engine with automatic LLM detection and simple API."""
 
-    def __init__(self, llm: BaseLLM | str | None = None, endpoint: str | None = None):
+    def __init__(self, llm: "BaseLLM | str | None" = None, endpoint: str | None = None):
         """Initialize prompt engine.
 
         Args:
@@ -38,13 +41,14 @@ class PromptEngine:
         self.llm = self._resolve_llm(llm) if llm else None
         self.endpoint = endpoint
 
-    def _resolve_llm(self, llm: BaseLLM | str) -> BaseLLM:
+    def _resolve_llm(self, llm: "BaseLLM | str") -> "BaseLLM":
         """Resolve LLM from string or return instance."""
         if isinstance(llm, str):
+            from ..model import ModelRegistry
             return ModelRegistry.create_llm(llm)
         return llm
 
-    def _detect_capabilities(self, llm: BaseLLM) -> dict[str, _t.Any]:
+    def _detect_capabilities(self, llm: "BaseLLM") -> dict[str, _t.Any]:
         """Detect LLM capabilities for template selection."""
         model_name = getattr(llm, "model", llm.__class__.__name__.lower())
 
