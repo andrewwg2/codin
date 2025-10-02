@@ -52,11 +52,17 @@ from .registry import PromptRegistry, get_registry
 # Core API - Simple and elegant
 from .run import prompt_run, render_only, set_endpoint
 
+# New clean prompt interface
+from .prompt import Prompt, format_prompt
+
 __all__ = [
     # Primary API - Use these for most cases
     'prompt_run',
     'render_only',
     'set_endpoint',
+    # New clean interface
+    'Prompt',
+    'format_prompt',
     # A2A Protocol Types
     'A2ARole',
     'A2ATextPart',
